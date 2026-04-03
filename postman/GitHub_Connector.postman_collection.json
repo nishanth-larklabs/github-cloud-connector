@@ -1,0 +1,484 @@
+{
+  "info": {
+    "name": "GitHub Cloud Connector",
+    "description": "Complete test suite for the GitHub Cloud Connector API.\n\nTest flow:\n1. Health Check\n2. Fetch Repositories (success + error)\n3. List Issues (success + error)\n4. Create Issue (success + validation errors)\n5. Rate Limit test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "validUsername",
+      "value": "octocat",
+      "type": "string"
+    },
+    {
+      "key": "validOwner",
+      "value": "octocat",
+      "type": "string"
+    },
+    {
+      "key": "validRepo",
+      "value": "Hello-World",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "item": [
+        {
+          "name": "✅ Health Check — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Verify the API is operational. Should return { status: 'success', message, data: { timestamp } }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "    pm.expect(json.data).to.have.property('timestamp');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Fetch Repositories",
+      "item": [
+        {
+          "name": "✅ Fetch Repos — 200 (valid user)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/users/{{validUsername}}/repos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "users", "{{validUsername}}", "repos"]
+            },
+            "description": "Fetch repositories for a valid GitHub user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.message).to.eql('Repositories fetched successfully');",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Each repo has required fields', () => {",
+                  "    const repos = pm.response.json().data;",
+                  "    if (repos.length > 0) {",
+                  "        pm.expect(repos[0]).to.have.property('id');",
+                  "        pm.expect(repos[0]).to.have.property('name');",
+                  "        pm.expect(repos[0]).to.have.property('full_name');",
+                  "        pm.expect(repos[0]).to.have.property('html_url');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Fetch Repos — 404 (invalid user)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/users/this-user-definitely-does-not-exist-xyz123456/repos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "users", "this-user-definitely-does-not-exist-xyz123456", "repos"]
+            },
+            "description": "Fetch repos for a non-existent user. Expects 404 error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Error response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "    pm.expect(json).to.have.property('data');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. List Issues",
+      "item": [
+        {
+          "name": "✅ List Issues — 200 (valid repo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/{{validOwner}}/{{validRepo}}/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "{{validOwner}}", "{{validRepo}}", "issues"]
+            },
+            "description": "List issues from a valid repository."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.message).to.eql('Issues fetched successfully');",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ List Issues — 404 (invalid repo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/octocat/this-repo-does-not-exist-xyz/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "octocat", "this-repo-does-not-exist-xyz", "issues"]
+            },
+            "description": "List issues from a non-existent repo. Expects 404 error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Error response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "    pm.expect(json).to.have.property('data');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Create Issue",
+      "item": [
+        {
+          "name": "✅ Create Issue — 201 (valid payload)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test Issue from Postman\",\n  \"body\": \"This is a test issue created via the GitHub Connector API.\",\n  \"labels\": [\"test\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/{{validOwner}}/{{validRepo}}/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "{{validOwner}}", "{{validRepo}}", "issues"]
+            },
+            "description": "Create a new issue with a valid payload.\n\n⚠️ IMPORTANT: Change validOwner/validRepo to a repo YOU OWN — you can't create issues in octocat/Hello-World."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test('Response has correct shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.message).to.eql('Issue created successfully');",
+                  "    pm.expect(json.data).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test('Issue has required fields', () => {",
+                  "    const issue = pm.response.json().data;",
+                  "    pm.expect(issue).to.have.property('id');",
+                  "    pm.expect(issue).to.have.property('number');",
+                  "    pm.expect(issue).to.have.property('title');",
+                  "    pm.expect(issue).to.have.property('state');",
+                  "    pm.expect(issue).to.have.property('html_url');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Create Issue — 400 (missing title)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Missing the required title field\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/{{validOwner}}/{{validRepo}}/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "{{validOwner}}", "{{validRepo}}", "issues"]
+            },
+            "description": "Send a payload without the required 'title' field. Zod validation should return 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('Validation error response shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.message).to.eql('Invalid request payload');",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Error details mention the missing field', () => {",
+                  "    const details = pm.response.json().data;",
+                  "    pm.expect(details.length).to.be.greaterThan(0);",
+                  "    const fields = details.map(d => d.field);",
+                  "    pm.expect(fields.join(',')).to.include('title');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Create Issue — 400 (empty title)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/{{validOwner}}/{{validRepo}}/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "{{validOwner}}", "{{validRepo}}", "issues"]
+            },
+            "description": "Send an empty title string. Zod min(1) validation should catch this."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('Validation error for empty title', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Create Issue — 400 (empty body)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/{{validOwner}}/{{validRepo}}/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "{{validOwner}}", "{{validRepo}}", "issues"]
+            },
+            "description": "Send a completely empty request body."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('Error response shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Create Issue — 404 (invalid repo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test issue on a non-existent repo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/github/repos/octocat/non-existent-repo-xyz/issues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "repos", "octocat", "non-existent-repo-xyz", "issues"]
+            },
+            "description": "Try to create an issue in a repo that doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Error response shape', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "    pm.expect(json).to.have.property('data');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Edge Cases",
+      "item": [
+        {
+          "name": "❌ Unknown Route — 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/this-route-does-not-exist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "this-route-does-not-exist"]
+            },
+            "description": "Hit a route that doesn't exist in the API."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Wrong HTTP Method — 404/405",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/github/users/octocat/repos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "github", "users", "octocat", "repos"]
+            },
+            "description": "Use DELETE on a GET-only endpoint."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 or 405', () => {",
+                  "    pm.expect([404, 405]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
